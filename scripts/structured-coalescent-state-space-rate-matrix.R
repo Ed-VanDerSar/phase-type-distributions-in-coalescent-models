@@ -72,7 +72,7 @@ two_islands_rate_matrix <- function(n, m,
   states <- two_islands_state_space(n, m)
   total_number_of_states <- NROW(states)
   rate <- matrix(0, ncol = total_number_of_states, nrow = total_number_of_states)
-  for (i in 2:total_number_of_states) {
+  for (i in 1:total_number_of_states) {
     for (j in 1:total_number_of_states) {
       ## establishing differences between two states
       states_difference <- states[i, ] - states[j, ]
@@ -103,6 +103,7 @@ two_islands_rate_matrix <- function(n, m,
   }
   # Obtain a single rate to the absorbing state
   rate[, ncol(rate) - 1] <- rate[, ncol(rate) - 1] + rate[, ncol(rate)]
+  rate <- rate[, -ncol(rate)]
   rate <- rate[-nrow(rate), ]
   return(rate)
 }

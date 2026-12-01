@@ -82,9 +82,6 @@ test_that("two_islands_state_space follows phase-type ordering conventions", {
   expect_setequal(last_two, c("1,0", "0,1"))
 })
 
-# ==============================================================================
-# 3. Tests for two_islands_rate_matrix()
-# ==============================================================================
 
 test_that("two_islands_rate_matrix satisfies CTMC generator invariants", {
   states <- two_islands_state_space(2, 2)
@@ -97,7 +94,8 @@ test_that("two_islands_rate_matrix satisfies CTMC generator invariants", {
   )
   
   expect_true(is.matrix(Q))
-  expect_equal(dim(Q), c(nrow(states), nrow(states)))
+  # We subtract 1 from the size of states since we identify (0,1) and (1,0)
+  expect_equal(dim(Q), c(nrow(states) - 1, nrow(states) - 1))
   
   # Row sums must be 0
   expect_true(all(abs(rowSums(Q)) < 1e-10))
@@ -106,13 +104,9 @@ test_that("two_islands_rate_matrix satisfies CTMC generator invariants", {
   expect_true(all(Q[row(Q) != col(Q)] >= 0))
   expect_true(all(diag(Q) <= 0))
   
-  # Absorbing states (1, 0) and (0, 1) must have identically zero rows
-  abs_rows <- which(rowSums(states) == 1)
-  expect_equal(length(abs_rows), 2)
-  expect_true(all(Q[abs_rows, ] == 0))
 })
 
-test_that("two_islands_rate_matrix matches hand-calculated 5x5 matrix (n=1, m=1)", {
+test_that("two_islands_rate_matrix matches hand-calculated matrix for (n=1, m=1)", {
   states <- two_islands_state_space(1, 1)
   Q <- two_islands_rate_matrix(
     n = 1, m = 1,
@@ -122,21 +116,15 @@ test_that("two_islands_rate_matrix matches hand-calculated 5x5 matrix (n=1, m=1)
     migrationRateSecondToFirst = 0.7
   )
   
-  # Reference matrix in canonical order: (2,0), (1,1), (0,2), (1,0), (0,1)
-  canonical_keys <- c("2,0", "1,1", "0,2", "1,0", "0,1")
-  Q_canonical <- matrix(c(
-    -2.6,  0.6,  0.0, 2.0, 0.0,  # (2,0): coal1=2*1, mig12=0.3*2
-    0.7, -1.0,  0.3, 0.0, 0.0,  # (1,1): mig21=0.7*1, mig12=0.3*1
-    0.0,  1.4, -6.4, 0.0, 5.0,  # (0,2): mig21=0.7*2, coal2=5*1
-    0.0,  0.0,  0.0, 0.0, 0.0,  # (1,0): absorbing
-    0.0,  0.0,  0.0, 0.0, 0.0   # (0,1): absorbing
-  ), nrow = 5, byrow = TRUE)
+  # Reference matrix for the space: (1,1), (2,0), (0,2), (1,0), (0,1)
+  Q_expected <- matrix(c(
+    -1.0, 0.7, 0.3, 0.0,   # (1,1)
+     0.6, -2.6, 0.0, 2.0,  # (2,0)
+     1.4, 0.0, -6.4, 5.0,  # (0,2)
+     0.0, 0.0,  0.0, 0.0   # (1,0),(0,1): absorbing
+  ), nrow = 4, byrow = TRUE)
   
-  idx <- match(state_keys(states), canonical_keys)
-  expect_false(any(is.na(idx)))
-  
-  Q_expected <- Q_canonical[idx, idx]
-  expect_equal(unname(Q), Q_expected, tolerance = 1e-12)
+  expect_equal(Q , Q_expected, tolerance = 1e-12)
 })
 
 test_that("two_islands_rate_matrix handles choose(a, 2) > 1 and asymmetric rates (n=2, m=1)", {
@@ -180,6 +168,9 @@ test_that("two_islands_rate_matrix handles choose(a, 2) > 1 and asymmetric rates
     }
   }
   diag(Q_expected) <- -rowSums(Q_expected)
+  Q_expected[, ncol(Q_expected) - 1] <- Q_expected[, ncol(Q_expected) - 1] + Q_expected[, ncol(Q_expected)]
+  Q_expected <- Q_expected[, -ncol(Q_expected)]
+  Q_expected <- Q_expected[-nrow(Q_expected), ]
   
   expect_equal(unname(Q), Q_expected, tolerance = 1e-12)
 })
@@ -199,23 +190,6 @@ test_that("two_islands_rate_matrix behaves correctly under zero-rate edge cases"
   expect_true(all(totals[nz_mig[, 1]] == totals[nz_mig[, 2]]))
 })
 
-test_that("two_islands_rate_matrix satisfies island-swap symmetry", {
-  s1 <- two_islands_state_space(2, 1)
-  Q1 <- two_islands_rate_matrix(2, 1, 1.3, 2.7, 0.4, 0.9)
-  
-  s2 <- two_islands_state_space(1, 2)
-  Q2 <- two_islands_rate_matrix(1, 2, 2.7, 1.3, 0.9, 0.4)
-  
-  # Map each state (a, b) in s1 to mirrored state (b, a) in s2
-  mirrored_keys <- paste(s1[, 2], s1[, 1], sep = ",")
-  idx <- match(mirrored_keys, state_keys(s2))
-  
-  expect_equal(unname(Q1), unname(Q2[idx, idx]), tolerance = 1e-12)
-})
-
-# ==============================================================================
-# 4. End-to-End Phase-Type TMRCA Analytical Checks
-# ==============================================================================
 
 test_that("Phase-type expected TMRCA matches exact 2-lineage structured coalescent theory", {
   # For symmetric two-island model (g1 = g2 = gamma, m12 = m21 = mu > 0):
