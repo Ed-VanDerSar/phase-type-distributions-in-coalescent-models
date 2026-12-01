@@ -90,45 +90,46 @@ two_islands_rate_matrix <- function(n, m,
   lineages_first_island <- states[, 1]
   lineages_second_island <- states[, 2]
   
-  # O(1) lookup table: idx_mat[a + 1, b + 1] = row index of state (a, b)
+  # Lookup table: index_states_matrix[a + 1, b + 1] = row index of state (a, b)
   index_states_matrix <- matrix(NA_integer_, nrow = total_initial_sample + 1L, ncol = total_initial_sample + 1L)
   index_states_matrix[cbind(lineages_first_island + 1L, lineages_second_island + 1L)] <- seq_len(total_number_of_states)
-  
   Q <- matrix(0, nrow = total_number_of_states, ncol = total_number_of_states)
+  # Boolean vector encoding if the state with the corresponding index is transient
   is_transient <- (lineages_first_island + lineages_second_island) >= 2L
   
   # 1. Coalescence in island 1: (a, b) -> (a - 1, b)
-  src <- which(is_transient & lineages_first_island >= 2L)
-  if (length(src) > 0L) {
-    dst <- index_states_matrix[cbind(lineages_first_island[src], lineages_second_island[src] + 1L)]
-    Q[cbind(src, dst)] <- choose(lineages_first_island[src], 2) * mergingRateFirstIsland
+  coalescing_state_index <- which(is_transient & lineages_first_island >= 2L)
+  if (length(coalescing_state_index) > 0L) {
+    destiny_state_index <- index_states_matrix[cbind(lineages_first_island[coalescing_state_index], lineages_second_island[coalescing_state_index] + 1L)]
+    Q[cbind(coalescing_state_index, destiny_state_index)] <- choose(lineages_first_island[coalescing_state_index], 2) * mergingRateFirstIsland
   }
   
   # 2. Coalescence in island 2: (a, b) -> (a, b - 1)
-  src <- which(is_transient & lineages_second_island >= 2L)
-  if (length(src) > 0L) {
-    dst <- index_states_matrix[cbind(lineages_first_island[src] + 1L, lineages_second_island[src])]
-    Q[cbind(src, dst)] <- choose(lineages_second_island[src], 2) * mergingRateSecondIsland
+  coalescing_state_index <- which(is_transient & lineages_second_island >= 2L)
+  if (length(coalescing_state_index) > 0L) {
+    destiny_state_index <- index_states_matrix[cbind(lineages_first_island[coalescing_state_index] + 1L, lineages_second_island[coalescing_state_index])]
+    Q[cbind(coalescing_state_index, destiny_state_index)] <- choose(lineages_second_island[coalescing_state_index], 2) * mergingRateSecondIsland
   }
   
   # 3. Migration island 1 -> 2: (a, b) -> (a - 1, b + 1)
-  src <- which(is_transient & lineages_first_island >= 1L)
-  if (length(src) > 0L) {
-    dst <- index_states_matrix[cbind(lineages_first_island[src], lineages_second_island[src] + 2L)]
-    Q[cbind(src, dst)] <- lineages_first_island[src] * migrationRateFirstToSecond
+  migrating_state_index <- which(is_transient & lineages_first_island >= 1L)
+  if (length(migrating_state_index) > 0L) {
+    destiny_state_index <- index_states_matrix[cbind(lineages_first_island[migrating_state_index], lineages_second_island[migrating_state_index] + 2L)]
+    Q[cbind(migrating_state_index, destiny_state_index)] <- lineages_first_island[migrating_state_index] * migrationRateFirstToSecond
   }
   
   # 4. Migration island 2 -> 1: (a, b) -> (a + 1, b - 1)
-  src <- which(is_transient & lineages_second_island >= 1L)
-  if (length(src) > 0L) {
-    dst <- index_states_matrix[cbind(lineages_first_island[src] + 2L, lineages_second_island[src])]
-    Q[cbind(src, dst)] <- lineages_second_island[src] * migrationRateSecondToFirst
+  migrating_state_index <- which(is_transient & lineages_second_island >= 1L)
+  if (length(migrating_state_index) > 0L) {
+    destiny_state_index <- index_states_matrix[cbind(lineages_first_island[migrating_state_index] + 2L, lineages_second_island[migrating_state_index])]
+    Q[cbind(migrating_state_index, destiny_state_index)] <- lineages_second_island[migrating_state_index] * migrationRateSecondToFirst
   }
   
   diag(Q) <- -rowSums(Q)
-  abs_idx <- which(lineages_first_island + lineages_second_island == 1L)
-  Q[, abs_idx[1]] <- Q[, abs_idx[1]] + Q[, abs_idx[2]]
-  Q <- Q[-abs_idx[2], -abs_idx[2], drop = FALSE]
+  #Collapse all rates associated to absorbing states (0,1) and (1,0) in a single one.
+  absorbing_states_index <- which(lineages_first_island + lineages_second_island == 1L)
+  Q[, absorbing_states_index[1]] <- Q[, absorbing_states_index[1]] + Q[, absorbing_states_index[2]]
+  Q <- Q[-absorbing_states_index[2], -absorbing_states_index[2], drop = FALSE]
   
   Q
 }
