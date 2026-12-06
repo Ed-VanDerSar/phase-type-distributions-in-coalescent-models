@@ -21,6 +21,7 @@ jobs:
             any::testthat
             any::partitions
             any::here
+            any::expm
 
       - name: Run tests
         run: |
