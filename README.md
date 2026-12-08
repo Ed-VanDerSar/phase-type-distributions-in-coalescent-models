@@ -34,7 +34,7 @@ The nested Kingman coalescent ("Kingman-in-Kingman"; Blancas et al., 2019) model
 
 Consider an initial sample of $s$ species, each containing $l$ gene lineages (for a total of $ls$ lineages). We represent the state of the system by a vector $\mathbf{a} = (a_1, a_2, \dots, a_{ls})$, where $a_i$ denotes the number of extant species currently containing exactly $i$ gene lineages. The state space is given by:
 
-$$E_{\text{NK}} = \left\{ (a_1, a_2, \dots, a_{ls}) \in \mathbb{Z}_{\ge 0}^{ls} : 1 \le \sum_{i=1}^{ls} i a_i \le ls \right\}$$
+$$E_{\text{NK}} =\left\lbrace (a_1, a_2, \dots, a_{ls}) \in \mathbb{Z}_{\ge 0}^{ls} : 1 \le \sum_{i=1}^{ls} i a_i \le ls \right\rbrace$$
 
 Because simultaneous species and gene mergers occur with probability zero in the Kingman-in-Kingman regime, the generator decomposes cleanly into two disjoint transition classes:
 
@@ -49,7 +49,7 @@ The two-island model describes a subdivided population consisting of two demes (
 
 For an initial sample of $n$ lineages in Island 1 and $m$ lineages in Island 2, the state of the process is encoded by the ordered pair $(a, b)$, representing the number of active lineages in Island 1 and Island 2, respectively. The state space is:
 
-$$E_{\text{2I}} = \left\{ (a, b) \in \mathbb{Z}_{\ge 0}^2 : 1 \le a + b \le n + m \right\}$$
+$$E_{\text{2I}} = \left\lbrace (a, b) \in \mathbb{Z}_{\ge 0}^2 : 1 \le a + b \le n + m \right\rbrace$$
 
 Let $\gamma_1, \gamma_2 > 0$ denote the pairwise coalescence rates in Islands 1 and 2, and let $m_{12}, m_{21} \ge 0$ denote the per-lineage backward migration rates from Island 1 to 2 and from Island 2 to 1, respectively. From any transient state $(a, b)$ with $a + b \ge 2$, the possible transitions are:
 
