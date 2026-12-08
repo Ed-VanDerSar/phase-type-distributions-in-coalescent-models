@@ -1,6 +1,6 @@
 library(here)
 
-source(here::here("scripts", "nested-coalescent-state-space-rate-matrix.R"))
+source(here("scripts", "nested-coalescent-state-space-rate-matrix.R"))
 
 #' Compute the CTMC rate matrix for a Beta-coalescent model.
 #'
