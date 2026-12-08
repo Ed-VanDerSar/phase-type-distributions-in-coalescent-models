@@ -1,78 +1,61 @@
-##-------------------------------------------------------------
-## library("partitions")
-##-------------------------------------------------------------
-##
-## Purpose:
-## This function finds the state space and calculates the rate matrix,
-## from a number of linked sequences and a coalescent parameter.
-##
-## Name: RateMatAndLeftandStateSpace
-## Authors: Hobolth, Siri-Jegousse, Bladt
-## Date: October 2018
-##
-## Input:
-## n: Number of linked sequences at time 0
-## alpha: parameter of the Beta-coalescent
-##
-## Output:
-## List consisting of
-## RateMat: Rate matrix
-## StateSpace: Matrix with rows corresponding to the states
-## A state is a n dimensional vector (a1,...,an)
-##
-##----------------------------------------------------------------
-RateMatandStateSpace <- function(n,alpha){
-  ##----------------------------------------------------
-  ## Possible states
-  ##----------------------------------------------------
-  ## Size of the state space
-  dim<-P(n)
-  ## Definition of the state matrix
-  Rmatrix<-matrix(ncol=n,nrow=dim)
-  ## Set of partitions of [n]
-  x<-parts(n)
-  ## Rewriting the partitions as (a1,...,an)
-  for (i in 1:dim) {
-    y<-x[,dim-i+1]
-    for (j in 1:n){
-      Rmatrix[i,j]<-length(which(y==j))
+library(here)
+
+source(here::here("scripts", "nested-coalescent-state-space-rate-matrix.R"))
+
+#' Compute the CTMC rate matrix for a Beta-coalescent model.
+#'
+#' Given an initial sample size `n` and Beta-coalescent parameter `alpha`,
+#' constructs the block-counting state space of integer partitions of `n`
+#' (following Algorithm 3.4) and populates the corresponding continuous-time
+#' Markov chain transition rate matrix.
+#'
+#' Each state is represented as an `n`-dimensional vector `(a_1, ..., a_n)`,
+#' where `a_k` denotes the number of blocks of size `k`.
+#'
+#' @param n Positive integer; number of linked sequences (lineages) at time 0.
+#' @param alpha Numeric scalar in `(0, 2)`; parameter of the Beta-coalescent.
+#' @return A square numeric generator matrix whose rows sum to 0.
+beta_coalescent_rate_matrix <- function(n, alpha) {
+  stopifnot(
+    is.numeric(n), length(n) == 1L, is.finite(n), n >= 1, n == floor(n),
+    is.numeric(alpha), length(alpha) == 1L, is.finite(alpha),
+    alpha > 0, alpha < 2
+  )
+  n <- as.integer(n)
+  
+  # State space: all integer partitions of n as (a_1, ..., a_n)
+  states <- all_possible_integer_partitions(n)
+  n_states <- nrow(states)
+  rate <- matrix(0, nrow = n_states, ncol = n_states)
+  
+  if (n_states == 1L) {
+    return(rate)
+  }
+  
+  block_sizes <- seq_len(n)
+  beta_denom <- beta(alpha, 2 - alpha)
+  
+  # Populate off-diagonal transition rates (Algorithm 3.4)
+  for (i in 2:n_states) {
+    for (j in seq_len(i - 1L)) {
+      state_diff <- states[i, ] - states[j, ]
+      
+      # mass_diff == 0: total size of new blocks equals size of disappearing blocks
+      mass_diff <- sum(state_diff * block_sizes)
+      # created_blocks == 1: exactly one new block is formed
+      created_blocks <- sum(state_diff[state_diff > 0])
+      
+      if (mass_diff == 0 && created_blocks == 1) {
+        disappearing_blocks <- ifelse(state_diff < 0, -state_diff, 0)
+        n_merged <- sum(disappearing_blocks)
+        n_active <- sum(states[j, ])
+        
+        merger_rate <- beta(n_merged - alpha, n_active - n_merged + alpha) / beta_denom
+        rate[j, i] <- merger_rate * prod(choose(states[j, ], disappearing_blocks))
+      }
     }
   }
-  ## Reordering
-  Rmatrix<-Rmatrix[order(Rmatrix[,1],decreasing=TRUE),]
-  ##----------------------------------------------------
-  ## Intensity matrix
-  ##----------------------------------------------------
-  Rate<-matrix(0,ncol=dim,nrow=dim)
-  ## Following thealgorithm 3.4.
-  for (i in 2:dim){
-    for (j in 1:(i-1)){
-      ## establishing differences between two states
-      c=Rmatrix[i,]-Rmatrix[j,]
-      ## Identifyung if the two states are compatible
-      sum1<-c%*%rep(1:n)
-      check1<-sum1[1,1]
-      ## check1==0 means that the size of the new blocks equals the size of the disappearing blocks
-      ## Identifying how many new blocks are created
-      w1<-ifelse(c>0,1,0)
-      sum2<-c%*%w1
-      check2<-sum2[1,1]
-      ## check2==1 means that only one new block is created
-      ## Disappearing blocks
-      w2<-ifelse(c<0,1,0)
-      cneg<--c*w2
-      ##Fullfilling the rate matrix
-      if (check1==0 & check2==1) {
-        provrate<-beta(sum(cneg)-alpha,sum(Rmatrix[j,])-sum(cneg)+alpha)/beta(alpha,2-alpha)
-        for (k in 1:n){
-          provrate<-provrate*choose(Rmatrix[j,k],cneg[k])
-        }
-        Rate[j,i]<-provrate}
-    }
-  }
-  ## Diagonal part of the matrix
-  for (i in 1:dim){
-    Rate[i,i]<--sum(Rate[i,])
-  }
-  return(Rate)
+  
+  diag(rate) <- -rowSums(rate)
+  rate
 }
