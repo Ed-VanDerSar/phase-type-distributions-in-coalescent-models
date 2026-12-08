@@ -67,7 +67,7 @@ plot_nested_kingman_tmrca_1st_2nd_moments <- function() {
 kingman_vs_nested_kingman_vs_island_model <- function(n, limit_interval) {
   rate_islands <- two_islands_rate_matrix(n, n, 1, 1, 1, 1)
   rate_nested <- nested_rate_matrix(n, 2)
-  rate_kingman <- RateMatandStateSpace((n * 2), 1.9999)
+  rate_kingman <- beta_coalescent_rate_matrix((n * 2), 1.9999)
   f_1 <- tmrca_density(rate_islands)
   f_2 <- tmrca_density(rate_nested)
   f_3 <- tmrca_density(rate_kingman)
