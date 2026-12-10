@@ -22,6 +22,11 @@ jobs:
             any::partitions
             any::here
             any::expm
+            any::covr
+            
+      - name: Check test coverage
+        run: |
+          Rscript -e 'cov <- covr::file_coverage(list.files("scripts", "\\.R$", full.names = TRUE), list.files("tests", "\\.R$", full.names = TRUE)); print(cov)'      
 
       - name: Run tests
         run: |
