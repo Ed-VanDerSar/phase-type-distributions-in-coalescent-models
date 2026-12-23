@@ -23,7 +23,6 @@ jobs:
             any::here
             any::expm
             any::covr
-            any::stats
             
       - name: Check test coverage
         run: |
